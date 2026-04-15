@@ -1,4 +1,6 @@
 Amazon Web Automation Project 🚀
+
+
 📌 Project Overview
 This project is a comprehensive automation framework built using Selenium WebDriver and Java. It simulates a real-world user journey on Amazon.com, covering everything from basic search functionality to complex End-to-End (E2E) shopping scenarios.
 
