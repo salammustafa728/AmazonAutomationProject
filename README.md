@@ -25,6 +25,7 @@ Design Pattern: Page Object Model (POM)
   * Reporting: Automated Screenshots capture saved in a dedicated folder for every critical step and test failure evidence.
 
 
+```
 📁 Project Structure
 text
 ├── src
@@ -36,13 +37,13 @@ text
 ├── screenshots                        # Evidence folder
 ├── testng.xml                         # Test execution suite
 └── pom.xml                            # Dependency management
+```
 
 
-يُرجى استخدام الرمز البرمجي بحذر.
+
 🚀 How to Run the Tests
-Clone the project.
-Update config.properties if necessary.
-Right-click on testng.xml and select Run, or use the terminal:
-bash
-mvn test
-يُرجى استخدام الرمز البرمجي بحذر.
+* Clone the project.
+* Update config.properties if necessary.
+* Right-click on testng.xml and select Run, or use the terminal:
+* bash
+* mvn test
