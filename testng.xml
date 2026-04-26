@@ -1,24 +1,31 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE suite SYSTEM "http://testng.org/testng-1.0.dtd">
 <suite name="Amazon Automation Suite">
-    <test name="Search and Cart Functionality">
+
+    <listeners>
+        <listener class-name="example.utils.TestListener"/>
+    </listeners>
+
+    <test name="Search and Filter Logic">
         <classes>
             <class name="example.tests.SearchTest">
                 <methods>
-                    <include name="solveQ1AndQ2"></include>
-                    <include name="solveQuestion3And4"></include>
-                </methods>
-            </class>
-        </classes>
-    </test>
-    <test name="End To End Shopping Flow">
-        <classes>
-            <class name="example.tests.EndToEndTest">
-                <methods>
-                    <include name="solveQuestion5"></include>
+                    <include name="testQuestion1"/>
+                    <include name="tesstQuestion2"/>
+                    <include name="testQuestion3"/>
+                    <include name="testQuestion4"/>
                 </methods>
             </class>
         </classes>
     </test>
 
+    <test name="End To End Flow">
+        <classes>
+            <class name="example.tests.EndToEndTest">
+                <methods>
+                    <include name="solveQuestion5"/>
+                </methods>
+            </class>
+        </classes>
+    </test>
 </suite>

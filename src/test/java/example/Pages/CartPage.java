@@ -1,17 +1,17 @@
 package example.Pages;
 
+import example.utils.WaitUtils;
 import org.openqa.selenium.By;
 import org.openqa.selenium.Keys;
 import org.openqa.selenium.WebDriver;
-import org.openqa.selenium.support.ui.ExpectedConditions;
-import org.openqa.selenium.support.ui.WebDriverWait;
-import java.time.Duration;
 
 public class CartPage {
-    WebDriver driver;
+    private WebDriver driver;
+    private WaitUtils wait;
 
     public CartPage(WebDriver driver) {
         this.driver = driver;
+        this.wait = new WaitUtils(driver);
     }
 
     /**
@@ -22,8 +22,8 @@ public class CartPage {
         // Press HOME key to scroll up
         driver.findElement(By.tagName("body")).sendKeys(Keys.HOME);
 
-        // Click the cart icon
-        driver.findElement(By.id("nav-cart")).click();
+        // Wait until the cart icon is clickable, then click it
+        wait.waitForElementClickable(By.id("nav-cart")).click();
     }
 
     /**
@@ -31,8 +31,7 @@ public class CartPage {
      * @return The text of the product title in the cart
      */
     public String getCartItemTitle() {
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
-        wait.until(ExpectedConditions.visibilityOfElementLocated(By.className("sc-item-product-title-cont")));
-        return driver.findElement(By.className("sc-item-product-title-cont")).getText();
+        // Wait for the title container to be visible, then get its text
+        return wait.waitForElementVisible(By.className("sc-item-product-title-cont")).getText();
     }
 }

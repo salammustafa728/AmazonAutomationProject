@@ -1,98 +1,100 @@
 package example.tests;
 
+import example.Pages.CartPage;
 import example.Pages.HomePage;
 import example.Pages.ProductPage;
 import example.Pages.ResultsPage;
-import example.Pages.CartPage;
 import example.base.BaseTest;
-import org.openqa.selenium.support.ui.ExpectedConditions;
-import org.openqa.selenium.support.ui.WebDriverWait;
+import example.utils.CustomProp;
+import example.utils.WaitUtils;
+import org.openqa.selenium.By;
 import org.testng.Assert;
 import org.testng.annotations.Test;
-import java.time.Duration;
 
 public class SearchTest extends BaseTest {
 
-    @Test
-    public void solveQ1AndQ2() {
-        // 1. Initialize Page Objects and Wait
+
+    @Test(groups = {"Smoke"}, description = "Q1: Validate Amazon Title and Logo")
+    public void testQuestion1() {
         HomePage homePage = new HomePage(driver);
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
-
-        // 1. Handle potential address pop-up immediately after page load
         homePage.handleAddressPopUp();
-
-        // --- Question 1: Basic Navigation & Validation ---
-
-        // 2. Wait until the Page Title actually contains "Amazon"
-        // This solves the issue where getTitle() returns an empty string during initial loading
-        wait.until(ExpectedConditions.titleContains("Amazon"));
-
-        // 3. Capture and verify the page title
-        String title = driver.getTitle();
-        System.out.println("Page Title: " + title);
-        Assert.assertTrue(title.contains("Amazon"), "Title validation failed! Page title was not loaded correctly.");
-
-        // 4. Check logo visibility using the HomePage method
-        Assert.assertTrue(homePage.checkLogo(), "Logo is not visible on the homepage!");
-
-        // 5. Print the current URL for documentation
-        System.out.println("Current URL: " + driver.getCurrentUrl());
-
-        // --- Question 2: Search Functionality ---
-
-        // 6. Search for 'Laptop' using the HomePage method
-        homePage.enterSearchText("Laptop");
-
-        // 7. Wait and verify the results page title contains the search keyword
-        wait.until(ExpectedConditions.titleContains("Laptop"));
-        Assert.assertTrue(driver.getTitle().contains("Laptop"), "Search title validation failed after searching for 'Laptop'!");
+        Assert.assertTrue(driver.getTitle().contains("Amazon"), "Title mismatch!");
+        Assert.assertTrue(homePage.checkLogo(), "Logo not displayed!");
     }
 
-    @Test
-    public void solveQuestion3And4() {
+    @Test(groups = {"Regression"}, description = "Q2: Search for Laptop")
+    public void testQuestion2() {
+        HomePage homePage = new HomePage(driver);
+        homePage.handleAddressPopUp();
+        homePage.enterSearchText(CustomProp.getProp("searchItem1"));
+        Assert.assertTrue(driver.getTitle().contains(CustomProp.getProp("searchItem1")));
+    }
+
+    @Test(groups = {"Regression"}, description = "Q3: Search Headphones and Open in New Tab")
+    public void testQuestion3() {
         HomePage homePage = new HomePage(driver);
         ResultsPage resultsPage = new ResultsPage(driver);
-        ProductPage productPage = new ProductPage(driver);
-        CartPage cartPage = new CartPage(driver);
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
-        homePage.handleAddressPopUp();
-        // --- Question 3: Filters & Window Handling ---
-        // 1. Search for Headphones
-        homePage.enterSearchText("Headphones");
+        WaitUtils waitUtils = new WaitUtils(driver);
 
-        // 2. Apply Brand and Rating filters
-        resultsPage.selectBrand("Sony");
+        // 1. Get Data from Property File
+        String item = CustomProp.getProp("searchItem3");
+        String brand = CustomProp.getProp("brandName");
+
+        homePage.handleAddressPopUp();
+        homePage.enterSearchText(item);
+
+        // 2. Apply Filters
+        resultsPage.selectBrand(brand);
         resultsPage.selectFourStarsAndAbove();
 
-        // 3. Save original window handle and click first product
-        String originalWindow = driver.getWindowHandle();
-        resultsPage.clickFirstProduct();
+        // 3. Proper Window Handling Logic
+        String originalWindow = driver.getWindowHandle(); // Save the main window
+        resultsPage.clickFirstProduct(); // This opens the new tab
 
-        // 4. Wait for new window and switch to it
-        wait.until(ExpectedConditions.numberOfWindowsToBe(2));
-        for (String window : driver.getWindowHandles()) {
-            if (!originalWindow.contentEquals(window)) {
-                driver.switchTo().window(window);
+        // 4. Wait until the second window actually exists
+        waitUtils.waitForWindowCount(2);
+
+        // 5. Switch to the NEW window (The one that is NOT the original)
+        for (String windowHandle : driver.getWindowHandles()) {
+            if (!windowHandle.equals(originalWindow)) {
+                driver.switchTo().window(windowHandle);
                 break;
             }
         }
 
-        // 5. Verify product title in the new tab
-        String actualTitle = productPage.getProductTitle();
-        Assert.assertNotNull(actualTitle, "Product title is null!");
-        System.out.println("Verified Product Title: " + actualTitle);
+        // 1. Wait for the title of the NEW page to contain "Headphones" or anything specific
+        // This ensures the driver is fully ready on the new tab
+        waitUtils.waitForElementVisible(By.id("productTitle"));
 
-        // --- Question 4: Add to Cart & Validation ---
-        // 1. Add product to cart using ProductPage method
+        // 2. Now capture and print the title
+        String newTabTitle = driver.getTitle();
+        System.out.println("Switched to window: " + newTabTitle);
+
+        // 3. Assertion
+        Assert.assertFalse(newTabTitle.isEmpty(), "New tab title should not be empty!");
+    }
+
+    @Test(groups = {"Regression"}, description = "Q4: Add Sony product to cart and verify title")
+    public void testQuestion4() {
+        // 1. We must run the steps of Q3 first to reach the product page
+        testQuestion3();
+
+        // 2. Initialize the needed Page Objects
+        ProductPage productPage = new ProductPage(driver);
+        CartPage cartPage = new CartPage(driver);
+        String brand = CustomProp.getProp("brandName");
+
+        // 3. Action: Add to cart (Inside ProductPage)
         productPage.addToCart();
 
-        // 2. Navigate to cart page using ProductPage method (Handle side panel)
+        // 4. Action: Go to Cart (Handle the side panel or icon)
         productPage.goToCartPage();
 
-        // 3. Verify the product is present in the cart using CartPage method
+        // 5. Validation: Get the title from the cart and verify it contains the brand
         String cartTitle = cartPage.getCartItemTitle();
-        Assert.assertTrue(cartTitle.toLowerCase().contains("sony"), "Item not found in cart!");
-        System.out.println("Q4 Verified: Item added to cart successfully.");
+        System.out.println("Item in Cart: " + cartTitle);
+
+        Assert.assertTrue(cartTitle.toLowerCase().contains(brand.toLowerCase()),
+                "The product in the cart does not match the selected brand: " + brand);
     }
 }

@@ -19,27 +19,14 @@ public class BaseTest {
 
     @BeforeMethod
     public void setUp() {
-        String url = CustomProp.getProp("url");
-
         WebDriverManager.chromedriver().setup();
         driver = new ChromeDriver();
         driver.manage().window().maximize();
-        driver.get(url);
+        driver.get(CustomProp.getProp("url"));
     }
 
-    public void takePageScreenshot(String imageName) throws IOException {
-        // 1. Create the screenshots folder if it doesn't exist
-        File directory = new File("screenshots");
-        if (!directory.exists()) {
-            directory.mkdir();
-        }
-
-        String nameImage = System.getProperty("user.dir") + File.separator + "screenshots" + File.separator + imageName + ".png";
-
-        // 3. Capture and save the file
-        File srcFile = ((TakesScreenshot) driver).getScreenshotAs(OutputType.FILE);
-        FileUtils.copyFile(srcFile, new File(nameImage));
-        System.out.println("Screenshot saved at: " + nameImage);
+    public WebDriver getDriver() {
+        return driver;
     }
 
     @AfterMethod
@@ -48,4 +35,5 @@ public class BaseTest {
             driver.quit();
         }
     }
+
 }

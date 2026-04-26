@@ -1,90 +1,100 @@
 package example.Pages;
 
+import example.utils.WaitUtils;
 import org.openqa.selenium.*;
 import org.openqa.selenium.interactions.Actions;
-import org.openqa.selenium.support.ui.ExpectedConditions;
 import org.openqa.selenium.support.ui.Select;
-import org.openqa.selenium.support.ui.WebDriverWait;
-import java.time.Duration;
+
 import java.util.List;
 
 public class ResultsPage {
-    WebDriver driver;
+    private WebDriver driver;
+    private WaitUtils wait;
 
     public ResultsPage(WebDriver driver) {
         this.driver = driver;
+        this.wait = new WaitUtils(driver);
     }
 
     // --- Question 3 Methods ---
 
-    // Method to select brand filter
+    // Method to select brand filter using text
     public void selectBrand(String brandName) {
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
-        wait.until(ExpectedConditions.elementToBeClickable(By.xpath("//div[@id='brandsRefinements']//span[text()='" + brandName + "']")));
-        driver.findElement(By.xpath("//div[@id='brandsRefinements']//span[text()='" + brandName + "']")).click();
+        // Wait until the brand span is clickable, then click it
+        wait.waitForElementClickable(By.xpath("//div[@id='brandsRefinements']//span[text()='" + brandName + "']")).click();
     }
 
-    // Method to select 4 stars rating
+    // Method to select 4 stars rating by its ID
     public void selectFourStarsAndAbove() {
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(10));
-        wait.until(ExpectedConditions.elementToBeClickable(By.id("p_72/1248879011")));
-        driver.findElement(By.id("p_72/1248879011")).click();
+        // Wait and click using the specific ID for 4 stars
+        wait.waitForElementClickable(By.id("p_72/1248879011")).click();
     }
 
-    // Method to open the first product in a new window
+    // Method to open the first product in a new window using Control key
     public void clickFirstProduct() {
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(20));
-        By firstProduct = By.xpath("(//a[contains(@class, 'a-link-normal s-line-clamp-2')])[1]");
-        wait.until(ExpectedConditions.elementToBeClickable(firstProduct));
-        WebElement product = driver.findElement(firstProduct);
+        // Find the first product link
+        WebElement product = wait.waitForElementClickable(By.xpath("(//a[contains(@class, 'a-link-normal s-line-clamp-2')])[1]"));
+
+        // Using Keys.CONTROL to force open in a new tab
         Actions actions = new Actions(driver);
         actions.keyDown(Keys.CONTROL).click(product).keyUp(Keys.CONTROL).build().perform();
     }
 
     // --- Question 5 Methods ---
 
-    // Method to sort results from High to Low
+    // Method to sort results from High to Low using the dropdown
     public void sortHighToLow() {
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(15));
-        wait.until(ExpectedConditions.visibilityOfElementLocated(By.id("s-result-sort-select")));
-        Select sortSelect = new Select(driver.findElement(By.id("s-result-sort-select")));
+        // Wait for the select element to be visible
+        WebElement sortDropdown = wait.waitForElementVisible(By.id("s-result-sort-select"));
+
+        // Use Select class to choose option by visible text
+        Select sortSelect = new Select(sortDropdown);
         sortSelect.selectByVisibleText("Price: High to Low");
     }
 
-    // Method to find and add the second valid smartphone directly from search results
-    public String findAndAddSecondValidSmartphone() {
-        WebDriverWait wait = new WebDriverWait(driver, Duration.ofSeconds(20));
+    // Helper method to scroll to a specific element using JavaScript
+    private void scrollToElement(WebElement element) {
         JavascriptExecutor js = (JavascriptExecutor) driver;
+        js.executeScript("arguments[0].scrollIntoView(true);", element);
+    }
 
-        // Ensure result items are present
-        wait.until(ExpectedConditions.presenceOfAllElementsLocatedBy(By.cssSelector("div[data-component-type='s-search-result']")));
-        //  Get the list of cards
-        List<WebElement> productCards = driver.findElements(By.cssSelector("div[data-component-type='s-search-result']"));
+    // Helper method to check if the product card has an active Add to Cart button
+    private boolean hasAddToCartButton(WebElement card) {
+        // Returns true if any of the two common name attributes are found
+        return card.findElements(By.name("submit.addToCart")).size() > 0 ||
+                card.findElements(By.name("submit.add-to-cart")).size() > 0;
+    }
 
-        int validCount = 0;
-        String capturedName = "";
+    // Main method to find a valid product based on its order (e.g., 2nd valid product)
+    public String addProductByOrder(int targetOrder) {
+        // Wait for all search result containers to appear
+        List<WebElement> cards = wait.waitForAllElements(By.xpath("//div[@data-component-type='s-search-result']"));
 
-        for (WebElement card : productCards) {
-            // Scroll to each card using JavaScript
-            js.executeScript("arguments[0].scrollIntoView(true);", card);
+        int validFound = 0;
 
-            // Check if current card has an add button using findElements().size() to avoid errors
-            if (card.findElements(By.name("submit.addToCart")).size() > 0 || card.findElements(By.name("submit.add-to-cart")).size() > 0) {
-                validCount++;
+        for (WebElement card : cards) {
+            // Scroll to the card so it's loaded in the DOM
+            scrollToElement(card);
 
-                // If it's the second valid product, capture info and click
-                if (validCount == 2) {
-                    capturedName = card.findElement(By.cssSelector("a h2")).getText();
+            // If card is valid (has a button), increment the counter
+            if (hasAddToCartButton(card)) {
+                validFound++;
 
-                    try {
+                // If this is the specific order we want
+                if (validFound == targetOrder) {
+                    // Capture product title
+                    String name = card.findElement(By.tagName("h2")).getText();
+
+                    // Click the correct button based on which name attribute exists
+                    if (card.findElements(By.name("submit.addToCart")).size() > 0) {
                         card.findElement(By.name("submit.addToCart")).click();
-                    } catch (Exception e) {
+                    } else {
                         card.findElement(By.name("submit.add-to-cart")).click();
                     }
-                    break;
+                    return name;
                 }
             }
         }
-        return capturedName;
+        return "Product Not Found";
     }
 }

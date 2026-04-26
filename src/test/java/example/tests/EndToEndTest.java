@@ -1,36 +1,40 @@
 package example.tests;
+
 import example.Pages.CartPage;
 import example.Pages.HomePage;
 import example.Pages.ResultsPage;
 import example.base.BaseTest;
+import example.utils.CustomProp;
 import org.testng.Assert;
 import org.testng.annotations.Test;
-import java.io.IOException;
 
 public class EndToEndTest extends BaseTest {
 
-    @Test
-    public void solveQuestion5() throws IOException {
+
+    @Test(groups = {"Regression"}, description = "Q5: End to End search, sort, and add 2nd valid product")
+    public void solveQuestion5() {
         HomePage homePage = new HomePage(driver);
         ResultsPage resultsPage = new ResultsPage(driver);
         CartPage cartPage = new CartPage(driver);
+
+        // Reading data from properties
+        String searchItem = CustomProp.getProp("searchItem2");
+
         homePage.handleAddressPopUp();
 
         // 1. Search & Sort
-        homePage.enterSearchText("Smartphone");
+        homePage.enterSearchText(searchItem);
         resultsPage.sortHighToLow();
 
-        // 2. Use the findAndAddSecondValidSmartphone Method to scroll and add
-        String expectedName = resultsPage.findAndAddSecondValidSmartphone();
-        takePageScreenshot("Smartphone_Added");
+        String expectedName = resultsPage.addProductByOrder(2);
 
-        // 3. Go to Cart using the Page Object
+        // 3. Go to Cart
         cartPage.openCart();
 
         // 4. Final Assertion
         String actualName = cartPage.getCartItemTitle();
-        Assert.assertTrue(actualName.contains(expectedName.substring(0, 15)), "Name mismatch in cart!");
 
-        takePageScreenshot("E2E_Final_Success");
+        // We use wait/logic inside Pages now, so test is clean
+        Assert.assertTrue(actualName.contains(expectedName.substring(0, 15)), "Name mismatch in cart!");
     }
 }
